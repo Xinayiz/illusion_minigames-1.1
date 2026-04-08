@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Illusion Fishing</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0a2f3f;
+            color: white;
+            overflow-x: hidden;
+        }
+        /* Обои (меняются динамически) */
+        body.wallpaper-default { background: #0a2f3f; }
+        body.wallpaper-ocean { background: linear-gradient(135deg, #001f3f, #005f7f); }
+        body.wallpaper-forest { background: linear-gradient(135deg, #0a3f1f, #2f7f3f); }
+        body.wallpaper-sunset { background: linear-gradient(135deg, #3f1f0a, #7f3f1f); }
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+            padding: 15px;
+        }
+        /* Вкладки */
+        .tabs {
+            display: flex;
+            background: rgba(0,0,0,0.3);
+            border-radius: 40px;
+            margin-bottom: 20px;
+            padding: 5px;
+        }
+        .tab {
+            flex: 1;
+            text-align: center;
+            padding: 10px;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: 0.2s;
+            font-weight: bold;
+        }
+        .tab.active {
+            background: #ffaa44;
+            color: #1a2a3a;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.3s;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px);}
+            to { opacity: 1; transform: translateY(0);}
+        }
+        /* Рыбалка */
+        .fishing-area {
+            background: rgba(0,0,0,0.5);
+            border-radius: 30px;
+            padding: 20px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .fish-icon {
+            font-size: 80px;
+            filter: drop-shadow(0 4px 8px rgba(0,0,0,0.3));
+            transition: 0.1s;
+        }
+        .timer {
+            font-size: 24px;
+            font-weight: bold;
+            background: #00000088;
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 40px;
+            margin: 10px 0;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 10px;
+            background: #333;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 15px 0;
+        }
+        .progress-fill {
+            width: 0%;
+            height: 100%;
+            background: #ffaa44;
+            transition: width 0.05s linear;
+        }
+        .reaction-game {
+            background: #1a2a3a;
+            border-radius: 20px;
+            padding: 20px;
+            margin-top: 15px;
+        }
+        .target {
+            background: #ffaa44;
+            color: #1a2a3a;
+            padding: 15px;
+            border-radius: 20px;
+            font-size: 24px;
+            font-weight: bold;
+            cursor: pointer;
+            text-align: center;
+            transition: 0.05s linear;
+        }
+        .target:active {
+            transform: scale(0.98);
+        }
+        /* Хранилище */
+        .inventory-item {
+            background: rgba(255,255,255,0.1);
+            border-radius: 20px;
+            padding: 10px;
+            margin: 8px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .sell-all {
+            background: #ffaa44;
+            color: #1a2a3a;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 30px;
+            font-weight: bold;
+            margin-top: 15px;
+            width: 100%;
+        }
+        /* Магазин */
+        .shop-item {
+            background: rgba(255,255,255,0.1);
+            border-radius: 20px;
+            padding: 12px;
+            margin: 10px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .buy-btn {
+            background: #2a8f3f;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 30px;
+            color: white;
+            font-weight: bold;
+        }
+        /* Лидерборд */
+        .leaderboard-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+        }
+        .gold { color: #ffd700; font-weight: bold; }
+        .silver { color: #c0c0c0; }
+        .bronze { color: #cd7f32; }
+        /* Общие кнопки */
+        button {
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        button:active {
+            transform: scale(0.96);
+        }
+        .coffee {
+            font-size: 12px;
+            text-align: center;
+            margin-top: 30px;
+            color: #aaa;
+        }
+    </style>
+</head>
+<body class="wallpaper-default">
+<div class="container">
+    <div class="tabs">
+        <div class="tab active" data-tab="fishing">🎣 Рыбалка</div>
+        <div class="tab" data-tab="inventory">📦 Улов</div>
+        <div class="tab" data-tab="shop">🛒 Магазин</div>
+        <div class="tab" data-tab="leaderboard">🏆 Лидеры</div>
+    </div>
+
+    <!-- Вкладка рыбалки -->
+    <div id="fishing" class="tab-content active">
+        <div class="fishing-area">
+            <div class="fish-icon" id="fishIcon">🐟</div>
+            <div id="timerDisplay" class="timer">⏳ Готово!</div>
+            <div class="progress-bar"><div id="progressFill" class="progress-fill"></div></div>
+            <button id="fishBtn" style="background: #ffaa44; border: none; padding: 12px 25px; border-radius: 40px; font-size: 18px; font-weight: bold;">🎣 Забросить удочку</button>
+        </div>
+        <div id="reactionGame" style="display: none;" class="reaction-game">
+            <div id="reactionTarget" class="target">🐟 КЛИКНИ!</div>
+            <div id="reactionResult"></div>
+        </div>
+        <div id="cooldownMessage" style="text-align: center; margin-top: 10px; color: #ffaa44;"></div>
+    </div>
+
+    <!-- Вкладка хранилища -->
+    <div id="inventory" class="tab-content">
+        <div id="inventoryList"></div>
+        <button id="sellAllBtn" class="sell-all">💰 Продать всю рыбу</button>
+    </div>
+
+    <!-- Вкладка магазина -->
+    <div id="shop" class="tab-content">
+        <h3>🎣 Удочки</h3>
+        <div id="rodsShop"></div>
+        <h3>🖼️ Обои</h3>
+        <div id="wallpapersShop"></div>
+    </div>
+
+    <!-- Вкладка лидерборда -->
+    <div id="leaderboard" class="tab-content">
+        <div id="leaderboardList"></div>
+    </div>
+    <div class="coffee">🎣 Illusion Fishing — лови рыбу, становись лучшим!</div>
+</div>
+
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>
+    let tg = window.Telegram.WebApp;
+    tg.expand();
+    tg.ready();
+
+    // Состояние
+    let userId = tg.initDataUnsafe?.user?.id || 0;
+    let lastFishingTime = 0;     // timestamp последней рыбалки (с сервера)
+    let cooldownSeconds = 3600;   // 1 час
+    let inventory = [];           // массив {name, weight, value}
+    let userCoins = 0;
+    let activeRod = "Простая удочка";
+    let activeWallpaper = "default";
+    let ownedRods = ["Простая удочка"];
+    let ownedWallpapers = ["default"];
+    let leaderboardData = [];
+
+    // Рыбы (25 видов)
+    const fishSpecies = [
+        { name: "Окунь", weightMin: 200, weightMax: 800, valuePerGram: 0.05, emoji: "🐟" },
+        { name: "Плотва", weightMin: 100, weightMax: 400, valuePerGram: 0.04, emoji: "🐟" },
+        { name: "Лещ", weightMin: 500, weightMax: 1500, valuePerGram: 0.06, emoji: "🐟" },
+        { name: "Щука", weightMin: 800, weightMax: 3000, valuePerGram: 0.08, emoji: "🐡" },
+        { name: "Судак", weightMin: 600, weightMax: 2000, valuePerGram: 0.09, emoji: "🐡" },
+        { name: "Сом", weightMin: 2000, weightMax: 8000, valuePerGram: 0.1, emoji: "🐋" },
+        { name: "Карп", weightMin: 1000, weightMax: 5000, valuePerGram: 0.07, emoji: "🐟" },
+        { name: "Форель", weightMin: 300, weightMax: 1200, valuePerGram: 0.12, emoji: "🐟" },
+        { name: "Лосось", weightMin: 1500, weightMax: 4000, valuePerGram: 0.15, emoji: "🐟" },
+        { name: "Карась", weightMin: 150, weightMax: 600, valuePerGram: 0.03, emoji: "🐟" },
+        { name: "Линь", weightMin: 300, weightMax: 1000, valuePerGram: 0.05, emoji: "🐟" },
+        { name: "Язь", weightMin: 400, weightMax: 1200, valuePerGram: 0.06, emoji: "🐟" },
+        { name: "Голавль", weightMin: 300, weightMax: 1000, valuePerGram: 0.07, emoji: "🐟" },
+        { name: "Жерех", weightMin: 500, weightMax: 2000, valuePerGram: 0.1, emoji: "🐡" },
+        { name: "Налим", weightMin: 400, weightMax: 1500, valuePerGram: 0.09, emoji: "🐡" },
+        { name: "Угорь", weightMin: 300, weightMax: 1200, valuePerGram: 0.2, emoji: "🐍" },
+        { name: "Камбала", weightMin: 200, weightMax: 800, valuePerGram: 0.1, emoji: "🐟" },
+        { name: "Тунец", weightMin: 2000, weightMax: 10000, valuePerGram: 0.25, emoji: "🐟" },
+        { name: "Морской окунь", weightMin: 300, weightMax: 1000, valuePerGram: 0.12, emoji: "🐟" },
+        { name: "Золотая рыбка", weightMin: 50, weightMax: 200, valuePerGram: 0.5, emoji: "🐠" },
+        { name: "Палтус", weightMin: 1000, weightMax: 4000, valuePerGram: 0.18, emoji: "🐟" },
+        { name: "Макрель", weightMin: 300, weightMax: 900, valuePerGram: 0.11, emoji: "🐟" },
+        { name: "Сардина", weightMin: 50, weightMax: 200, valuePerGram: 0.04, emoji: "🐟" },
+        { name: "Кета", weightMin: 1500, weightMax: 5000, valuePerGram: 0.14, emoji: "🐟" },
+        { name: "Кижуч", weightMin: 1200, weightMax: 4000, valuePerGram: 0.16, emoji: "🐟" }
+    ];
+
+    // Магазин
+    const rods = [
+        { name: "Простая удочка", price: 0, bonus: 1.0, description: "Обычная удочка" },
+        { name: "Улучшенная удочка", price: 500, bonus: 1.2, description: "Шанс крупной рыбы +20%" },
+        { name: "Серебряная удочка", price: 2000, bonus: 1.5, description: "Шанс крупной рыбы +50%" },
+        { name: "Золотая удочка", price: 10000, bonus: 2.0, description: "Шанс крупной рыбы +100%" }
+    ];
+    const wallpapers = [
+        { name: "default", display: "Океан (по умолчанию)", price: 0, class: "wallpaper-default" },
+        { name: "ocean", display: "Глубины океана", price: 1500, class: "wallpaper-ocean" },
+        { name: "forest", display: "Лесное озеро", price: 2000, class: "wallpaper-forest" },
+        { name: "sunset", display: "Закат на море", price: 2500, class: "wallpaper-sunset" }
+    ];
+
+    // Загрузка данных с сервера (через WebApp)
+    function loadData() {
+        // Здесь можно запросить у бота текущие данные: баланс, хранилище, удочки, обои, время последней рыбалки.
+        // Для простоты используем localStorage и эмуляцию, но в реальном проекте нужно отправлять запросы через tg.sendData.
+        // Так как у нас нет прямого доступа к БД из WebApp, будем хранить состояние в localStorage и синхронизировать с ботом через sendData.
+        // При каждом действии будем отправлять данные боту.
+        let savedInv = localStorage.getItem("illusion_inventory");
+        if (savedInv) inventory = JSON.parse(savedInv);
+        let savedCoins = localStorage.getItem("illusion_coins");
+        if (savedCoins) userCoins = parseInt(savedCoins);
+        let savedRods = localStorage.getItem("illusion_rods");
+        if (savedRods) ownedRods = JSON.parse(savedRods);
+        let savedWall = localStorage.getItem("illusion_wallpapers");
+        if (savedWall) ownedWallpapers = JSON.parse(savedWall);
+        let savedActiveRod = localStorage.getItem("illusion_activeRod");
+        if (savedActiveRod) activeRod = savedActiveRod;
+        let savedActiveWall = localStorage.getItem("illusion_activeWallpaper");
+        if (savedActiveWall) activeWallpaper = savedActiveWall;
+        let savedLastTime = localStorage.getItem("illusion_lastFishing");
+        if (savedLastTime) lastFishingTime = parseInt(savedLastTime);
+        updateUI();
+    }
+
+    function saveInventory() {
+        localStorage.setItem("illusion_inventory", JSON.stringify(inventory));
+        updateInventoryUI();
+    }
+
+    function saveCoins() {
+        localStorage.setItem("illusion_coins", userCoins);
+        // Отправляем монеты боту для синхронизации (опционально)
+        tg.sendData(JSON.stringify({ action: "sync_coins", coins: userCoins }));
+    }
+
+    function saveRods() {
+        localStorage.setItem("illusion_rods", JSON.stringify(ownedRods));
+        localStorage.setItem("illusion_activeRod", activeRod);
+    }
+
+    function saveWallpapers() {
+        localStorage.setItem("illusion_wallpapers", JSON.stringify(ownedWallpapers));
+        localStorage.setItem("illusion_activeWallpaper", activeWallpaper);
+        document.body.className = `wallpaper-${activeWallpaper}`;
+    }
+
+    function saveLastFishing() {
+        localStorage.setItem("illusion_lastFishing", lastFishingTime);
+    }
+
+    function updateUI() {
+        updateTimerDisplay();
+        updateInventoryUI();
+        updateShopUI();
+        updateLeaderboard();
+        updateCoinsDisplay();
+        document.body.className = `wallpaper-${activeWallpaper}`;
+    }
+
+    function updateCoinsDisplay() {
+        // можно отобразить где-то
+    }
+
+    function updateTimerDisplay() {
+        let now = Date.now() / 1000;
+        let remaining = lastFishingTime + cooldownSeconds - now;
+        let timerDiv = document.getElementById("timerDisplay");
+        let fishBtn = document.getElementById("fishBtn");
+        let cooldownMsg = document.getElementById("cooldownMessage");
+        if (remaining > 0) {
+            let minutes = Math.floor(remaining / 60);
+            let seconds = Math.floor(remaining % 60);
+            timerDiv.innerHTML = `⏳ ${minutes}:${seconds.toString().padStart(2,'0')}`;
+            fishBtn.disabled = true;
+            fishBtn.style.opacity = "0.5";
+            cooldownMsg.innerText = "Рыбалка доступна через " + minutes + " мин " + seconds + " сек";
+        } else {
+            timerDiv.innerHTML = "✅ Готово!";
+            fishBtn.disabled = false;
+            fishBtn.style.opacity = "1";
+            cooldownMsg.innerText = "";
+        }
+    }
+
+    function updateInventoryUI() {
+        let container = document.getElementById("inventoryList");
+        if (!container) return;
+        if (inventory.length === 0) {
+            container.innerHTML = "<p>У вас пока нет рыбы. Поймайте первую!</p>";
+            return;
+        }
+        let totalValue = 0;
+        let html = "";
+        for (let fish of inventory) {
+            totalValue += fish.value;
+            html += `<div class="inventory-item">
+                        <span>${fish.emoji || '🐟'} ${fish.name} (${fish.weight} г)</span>
+                        <span>💰 ${fish.value} Xin</span>
+                     </div>`;
+        }
+        html += `<div style="margin-top: 10px;"><strong>Общая стоимость: ${totalValue} XinCoins</strong></div>`;
+        container.innerHTML = html;
+    }
+
+    function updateShopUI() {
+        let rodsDiv = document.getElementById("rodsShop");
+        let rodsHtml = "";
+        for (let rod of rods) {
+            let owned = ownedRods.includes(rod.name);
+            let active = (activeRod === rod.name);
+            rodsHtml += `<div class="shop-item">
+                            <div><strong>${rod.name}</strong><br>${rod.description} ${rod.price > 0 ? `Цена: ${rod.price} Xin` : "Стартовая"}</div>
+                            ${!owned ? `<button class="buy-btn" data-type="rod" data-name="${rod.name}" data-price="${rod.price}">Купить</button>` : 
+                              (active ? `<span>✅ Активна</span>` : `<button class="buy-btn" data-type="rod_activate" data-name="${rod.name}">Выбрать</button>`)}
+                         </div>`;
+        }
+        rodsDiv.innerHTML = rodsHtml;
+
+        let wallDiv = document.getElementById("wallpapersShop");
+        let wallHtml = "";
+        for (let wall of wallpapers) {
+            let owned = ownedWallpapers.includes(wall.name);
+            let active = (activeWallpaper === wall.name);
+            wallHtml += `<div class="shop-item">
+                            <div><strong>${wall.display}</strong><br>${wall.price > 0 ? `Цена: ${wall.price} Xin` : "По умолчанию"}</div>
+                            ${!owned ? `<button class="buy-btn" data-type="wallpaper" data-name="${wall.name}" data-price="${wall.price}">Купить</button>` : 
+                              (active ? `<span>✅ Активны</span>` : `<button class="buy-btn" data-type="wallpaper_activate" data-name="${wall.name}">Выбрать</button>`)}
+                         </div>`;
+        }
+        wallDiv.innerHTML = wallHtml;
+
+        // Назначить обработчики
+        document.querySelectorAll("[data-type='rod']").forEach(btn => {
+            btn.addEventListener("click", () => buyRod(btn.dataset.name, parseInt(btn.dataset.price)));
+        });
+        document.querySelectorAll("[data-type='rod_activate']").forEach(btn => {
+            btn.addEventListener("click", () => activateRod(btn.dataset.name));
+        });
+        document.querySelectorAll("[data-type='wallpaper']").forEach(btn => {
+            btn.addEventListener("click", () => buyWallpaper(btn.dataset.name, parseInt(btn.dataset.price)));
+        });
+        document.querySelectorAll("[data-type='wallpaper_activate']").forEach(btn => {
+            btn.addEventListener("click", () => activateWallpaper(btn.dataset.name));
+        });
+    }
+
+    function buyRod(name, price) {
+        if (userCoins >= price) {
+            userCoins -= price;
+            ownedRods.push(name);
+            saveCoins();
+            saveRods();
+            updateShopUI();
+            tg.sendData(JSON.stringify({ action: "buy_rod", rod: name, price: price }));
+        } else {
+            tg.showPopup({ title: "Ошибка", message: "Недостаточно монет!", buttons: [{type: "ok"}] });
+        }
+    }
+
+    function activateRod(name) {
+        activeRod = name;
+        saveRods();
+        updateShopUI();
+    }
+
+    function buyWallpaper(name, price) {
+        if (userCoins >= price) {
+            userCoins -= price;
+            ownedWallpapers.push(name);
+            saveCoins();
+            saveWallpapers();
+            updateShopUI();
+            tg.sendData(JSON.stringify({ action: "buy_wallpaper", wallpaper: name, price: price }));
+        } else {
+            tg.showPopup({ title: "Ошибка", message: "Недостаточно монет!", buttons: [{type: "ok"}] });
+        }
+    }
+
+    function activateWallpaper(name) {
+        activeWallpaper = name;
+        saveWallpapers();
+        updateShopUI();
+        document.body.className = `wallpaper-${activeWallpaper}`;
+    }
+
+    function updateLeaderboard() {
+        // Эмуляция лидерборда (в реальности запрашивать у бота)
+        let leaderDiv = document.getElementById("leaderboardList");
+        // Заглушка
+        leaderDiv.innerHTML = `<div class="leaderboard-item"><span>1. 🎣 Рыбак1</span><span>150 рыб</span></div>
+                                <div class="leaderboard-item"><span>2. 🎣 Рыбак2</span><span>98 рыб</span></div>
+                                <div class="leaderboard-item"><span>3. 🎣 Вы</span><span>${inventory.length}</span></div>`;
+    }
+
+    // Мини-игра на реакцию
+    let reactionActive = false;
+    let reactionStartTime = 0;
+    let reactionTimeout = null;
+    function startReactionGame() {
+        return new Promise((resolve) => {
+            let reactionDiv = document.getElementById("reactionGame");
+            let target = document.getElementById("reactionTarget");
+            let resultDiv = document.getElementById("reactionResult");
+            reactionDiv.style.display = "block";
+            target.style.display = "block";
+            resultDiv.innerHTML = "";
+            let delay = Math.random() * 3000 + 1000; // 1-4 секунды
+            reactionTimeout = setTimeout(() => {
+                target.innerHTML = "🔴 КЛИКНИ СЕЙЧАС!";
+                reactionActive = true;
+                reactionStartTime = Date.now();
+                target.style.background = "#ff5555";
+                let clickHandler = () => {
+                    if (!reactionActive) return;
+                    let reactionTime = Date.now() - reactionStartTime;
+                    if (reactionTime < 1000) {
+                        let score = Math.max(0, 1000 - reactionTime);
+                        let multiplier = (score / 500) + 0.5;
+                        resolve(multiplier);
+                    } else {
+                        resolve(0.5);
+                    }
+                    reactionActive = false;
+                    target.removeEventListener("click", clickHandler);
+                    reactionDiv.style.display = "none";
+                };
+                target.addEventListener("click", clickHandler);
+            }, delay);
+        });
+    }
+
+    // Рыбалка
+    document.getElementById("fishBtn").addEventListener("click", async () => {
+        let now = Date.now() / 1000;
+        if (lastFishingTime + cooldownSeconds > now) {
+            tg.showPopup({ title: "Ошибка", message: "Рыбалка ещё не готова! Подождите.", buttons: [{type: "ok"}] });
+            return;
+        }
+        // Запускаем мини-игру
+        let multiplier = await startReactionGame();
+        // Выбираем рыбу
+        let rodBonus = 1.0;
+        for (let r of rods) if (r.name === activeRod) rodBonus = r.bonus;
+        let fishIndex = Math.floor(Math.random() * fishSpecies.length);
+        let fish = { ...fishSpecies[fishIndex] };
+        let weight = fish.weightMin + Math.random() * (fish.weightMax - fish.weightMin);
+        weight = Math.floor(weight * rodBonus);
+        let value = Math.floor(weight * fish.valuePerGram * multiplier);
+        let caughtFish = {
+            name: fish.name,
+            weight: weight,
+            value: value,
+            emoji: fish.emoji
+        };
+        inventory.push(caughtFish);
+        userCoins += 0; // монеты не начисляем сразу, только при продаже
+        lastFishingTime = now;
+        saveInventory();
+        saveCoins();
+        saveLastFishing();
+        updateUI();
+        tg.sendData(JSON.stringify({ action: "fish", fish: fish.name, weight: weight, value: value }));
+        tg.showPopup({ title: "Улов!", message: `Вы поймали ${fish.name} весом ${weight} г! Стоимость: ${value} XinCoins.`, buttons: [{type: "ok"}] });
+    });
+
+    // Продажа всей рыбы
+    document.getElementById("sellAllBtn").addEventListener("click", () => {
+        let total = inventory.reduce((sum, f) => sum + f.value, 0);
+        if (total === 0) return;
+        userCoins += total;
+        inventory = [];
+        saveInventory();
+        saveCoins();
+        updateUI();
+        tg.sendData(JSON.stringify({ action: "sell", total_value: total }));
+        tg.showPopup({ title: "Продажа", message: `Вы продали всю рыбу за ${total} XinCoins!`, buttons: [{type: "ok"}] });
+    });
+
+    // Переключение вкладок
+    document.querySelectorAll(".tab").forEach(tab => {
+        tab.addEventListener("click", () => {
+            document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+            tab.classList.add("active");
+            let target = tab.dataset.tab;
+            document.querySelectorAll(".tab-content").forEach(cont => cont.classList.remove("active"));
+            document.getElementById(target).classList.add("active");
+            if (target === "leaderboard") updateLeaderboard();
+        });
+    });
+
+    // Таймер обновления
+    setInterval(() => {
+        updateTimerDisplay();
+    }, 1000);
+
+    loadData();
+    updateTimerDisplay();
+</script>
+</body>
+</html>
